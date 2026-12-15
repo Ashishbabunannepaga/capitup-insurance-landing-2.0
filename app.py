@@ -492,7 +492,7 @@ st.markdown(f"""
 </div>
 
 <div class="brand-footer">
-    CapitUp India Pvt. Ltd. • Corporate & Retail Insurance Advisory
+    CapitUp India Insurance Brokers Pvt. Ltd. • Corporate & Retail Insurance Advisory
 </div>
 """, unsafe_allow_html=True)
 
