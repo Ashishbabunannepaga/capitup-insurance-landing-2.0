@@ -94,11 +94,30 @@ for _p in LOGO_CANDIDATES:
         if logo_uri:
             break
 
+# Small copy of the repo-root logo.png for the 3D health card's mark. The card
+# shows it at 24px, so a 64px WebP (~3 KB) is enough and keeps this QR landing
+# page light; the full PNG would add ~160 KB of base64 to every visit.
+@st.cache_resource(show_spinner=False)
+def get_card_mark_uri():
+    src = Path(__file__).parent / "logo.png"
+    if not src.exists():
+        return None
+    try:
+        from io import BytesIO
+        from PIL import Image  # ships with Streamlit
+
+        img = Image.open(src)
+        img.thumbnail((64, 64), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, "WEBP", quality=86, method=6)
+        return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return None
+
 # ============================================================
 # Pure Light Theme CSS (No Markdown Render Glitches)
 # ============================================================
-st.markdown(
-"""<style>
+BASE_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap');
 
 html, body, [class*="css"] {
@@ -392,14 +411,16 @@ html, body, [class*="css"] {
     font-weight: 600;
 }
 </style>
-""", unsafe_allow_html=True)
+"""
 
 # ============================================================
-# Motion layer (tokens + magnetic CTA + skeleton handoff), injected once.
-# Kept in motion.css so all durations/easings live in one place.
+# Motion layer (tokens, page entrance, 3D health card, magnetic CTA,
+# skeleton handoff). Kept in motion.css so all durations/easings live in one
+# place, and injected in the SAME markdown block as the base CSS so Streamlit
+# doesn't add an extra empty element (and its 16px gap) above the page.
 # ============================================================
 MOTION_CSS = (Path(__file__).parent / "motion.css").read_text(encoding="utf-8")
-st.markdown(f"<style>\n{MOTION_CSS}\n</style>", unsafe_allow_html=True)
+st.markdown(f"{BASE_CSS}<style>\n{MOTION_CSS}\n</style>", unsafe_allow_html=True)
 
 # ============================================================
 # APP BAR
@@ -420,15 +441,37 @@ st.markdown("""
 # ============================================================
 # HERO PANEL
 # ============================================================
-logo_markup = (
-    f'<img class="hero-logo-img" src="{logo_uri}" alt="CapitUp">'
-    if logo_uri
-    else '<div style="font-size:18px; font-weight:900; color:#B45309; letter-spacing:0.5px; margin-bottom:4px;">CAPITUP INSURANCE</div>'
+# 3D CapitUp health card: one slow turn on load (back -> front), then rests.
+# Pointer tilt on desktop via invisible hover zones (CSS only, see motion.css).
+# The brand line ("CAPITUP INSURANCE") now sits on the card's front face.
+_health = CARDS_DATA[0]
+_card_mark_src = logo_uri or get_card_mark_uri()
+_card_mark = f'<img class="idcard-mark" src="{_card_mark_src}" alt="">' if _card_mark_src else ""
+TILT_ZONES = '<span class="tilt-zones" aria-hidden="true">' + "<span></span>" * 9 + "</span>"
+id_card_markup = (
+    '<div class="idcard-stage" role="img" aria-label="CapitUp Insurance health card">'
+    '<span class="idcard-shadow"></span>'
+    '<div class="idcard-tilt"><div class="idcard">'
+    '<div class="idcard-face idcard-front">'
+    f'<div class="idcard-top">{_card_mark}<span class="idcard-brand">CAPITUP INSURANCE</span></div>'
+    '<div class="idcard-bottom">'
+    f'<div class="idcard-title">{html.escape(_health["title"])}</div>'
+    f'<div class="idcard-perk">{html.escape(_health["perk"])}</div>'
+    '</div>'
+    '</div>'
+    '<div class="idcard-face idcard-back">'
+    '<div class="idcard-legal">CapitUp India Insurance Brokers Pvt. Ltd.</div>'
+    '<div class="idcard-trust"><span><b>100%</b> Paperless</span><span><b>30+</b> Insurers</span><span><b>Free</b> Claim Desk</span></div>'
+    '<div class="idcard-legal">Corporate &amp; Retail Insurance Advisory</div>'
+    '</div>'
+    '</div></div>'
+    f'{TILT_ZONES}'
+    '</div>'
 )
 
 st.markdown(f"""
 <div class="hero-card">
-    {logo_markup}
+    {id_card_markup}
     <h1 class="hero-headline">Insurance, Made Simple.</h1>
     <p class="hero-subline">
         Special corporate & retail assistance. Select an option below to get quotes in under 90 seconds.
