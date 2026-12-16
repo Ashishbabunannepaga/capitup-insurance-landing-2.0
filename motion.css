@@ -1,0 +1,117 @@
+/* capitup-motion: shared motion tokens + primitives (injected once by app.py) */
+
+/* ---------- Tokens ---------- */
+:root {
+    --motion-fast: 160ms;
+    --motion-base: 240ms;
+    --motion-reveal: 420ms;
+    --motion-stagger: 70ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* small overshoot, then settles */
+    --mag-btn: 3px;   /* how far the button leans toward the pointer */
+    --mag-label: 2px; /* extra lean for the label, so it moves further than the button */
+}
+
+/* ---------- Magnetic button (WhatsApp Desk) ----------
+   CSS-only: a 3x3 grid of invisible hover zones inside the link tells us which
+   part of the button the pointer is over; :has() turns that into a lean.
+   The zones sit inside the button's own box, so the click target is unchanged. */
+.dock-wa-btn {
+    --mx: 0;
+    --my: 0;
+    --press: 1;
+    position: relative;
+    transform: translate3d(calc(var(--mx) * var(--mag-btn)), calc(var(--my) * var(--mag-btn)), 0) scale(var(--press));
+}
+.dock-wa-btn:active { --press: 0.96; }
+.dock-wa-btn .mag-label {
+    display: inline-block;
+    transform: translate3d(calc(var(--mx) * var(--mag-label)), calc(var(--my) * var(--mag-label)), 0);
+}
+.dock-wa-btn .mag-zones {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .dock-wa-btn,
+    .dock-wa-btn .mag-label {
+        transition: transform var(--motion-base) var(--ease-spring);
+    }
+    .dock-wa-btn:has(.mag-zones > :nth-child(1):hover) { --mx: -1; --my: -1; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(2):hover) { --mx:  0; --my: -1; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(3):hover) { --mx:  1; --my: -1; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(4):hover) { --mx: -1; --my:  0; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(6):hover) { --mx:  1; --my:  0; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(7):hover) { --mx: -1; --my:  1; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(8):hover) { --mx:  0; --my:  1; }
+    .dock-wa-btn:has(.mag-zones > :nth-child(9):hover) { --mx:  1; --my:  1; }
+}
+
+/* ---------- Skeleton handoff (insurance cards) ----------
+   The cards are real, clickable HTML from the first frame. A skeleton layer
+   sits on top and is wiped away left-to-right by a shimmer band, so the
+   shimmer itself uncovers the content. Last card done by ~560ms. */
+@media (prefers-reduced-motion: no-preference) {
+    .action-card {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+    }
+    .action-card::before,
+    .action-card::after {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        animation-duration: var(--motion-reveal);
+        animation-timing-function: var(--ease-out);
+        animation-fill-mode: both;
+    }
+    /* skeleton: icon block + title bar + perk bar, shaped like the real card */
+    .action-card::after {
+        inset: 0;
+        z-index: 1;
+        border-radius: inherit;
+        background:
+            linear-gradient(#E2E8F0, #E2E8F0) 13px 50% / 42px 42px no-repeat,
+            linear-gradient(#E2E8F0, #E2E8F0) 66px 36% / 46% 10px no-repeat,
+            linear-gradient(#EEF2F6, #EEF2F6) 66px 66% / 32% 8px no-repeat,
+            #F8FAFC;
+        animation-name: skel-wipe;
+    }
+    /* shimmer band riding the wipe edge */
+    .action-card::before {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 40%;
+        z-index: 2;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0));
+        animation-name: skel-band;
+    }
+    .action-card:nth-child(2)::before,
+    .action-card:nth-child(2)::after { animation-delay: var(--motion-stagger); }
+    .action-card:nth-child(3)::before,
+    .action-card:nth-child(3)::after { animation-delay: calc(var(--motion-stagger) * 2); }
+
+    @keyframes skel-wipe {
+        from { clip-path: inset(0 0 0 0); }
+        to   { clip-path: inset(0 0 0 100%); }
+    }
+    @keyframes skel-band {
+        from { transform: translateX(-50%); }
+        to   { transform: translateX(200%); }
+    }
+}
+
+/* ---------- Reduced motion: keep feedback, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .pulse-indicator { animation: none; }
+    .action-card:hover,
+    .action-card:active { transform: none; }
+    .dock-wa-btn:active { --press: 1; }
+}

@@ -382,9 +382,7 @@ html, body, [class*="css"] {
     box-shadow: 0 3px 8px rgba(16, 185, 129, 0.25);
     transition: transform 0.15s ease;
 }
-.dock-wa-btn:active {
-    transform: scale(0.96);
-}
+/* press + magnetic lean for .dock-wa-btn live in motion.css */
 
 .brand-footer {
     text-align: center;
@@ -395,6 +393,13 @@ html, body, [class*="css"] {
 }
 </style>
 """, unsafe_allow_html=True)
+
+# ============================================================
+# Motion layer (tokens + magnetic CTA + skeleton handoff), injected once.
+# Kept in motion.css so all durations/easings live in one place.
+# ============================================================
+MOTION_CSS = (Path(__file__).parent / "motion.css").read_text(encoding="utf-8")
+st.markdown(f"<style>\n{MOTION_CSS}\n</style>", unsafe_allow_html=True)
 
 # ============================================================
 # APP BAR
@@ -481,13 +486,16 @@ st.markdown("".join(cards_html_parts), unsafe_allow_html=True)
 # ============================================================
 # QUICK WHATSAPP DOCK & FOOTER
 # ============================================================
+# Invisible 3x3 hover zones that drive the CSS-only magnetic lean (see motion.css).
+MAGNET_ZONES = '<span class="mag-zones" aria-hidden="true">' + "<span></span>" * 9 + "</span>"
+
 st.markdown(f"""
 <div class="quick-dock">
     <div class="dock-msg">
         <span>💬</span> Need help choosing?
     </div>
     <a class="dock-wa-btn" href="{WHATSAPP_URL}" target="_blank" rel="noopener noreferrer">
-        WhatsApp Desk
+        <span class="mag-label">WhatsApp Desk</span>{MAGNET_ZONES}
     </a>
 </div>
 
